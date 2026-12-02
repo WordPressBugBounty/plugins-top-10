@@ -1,4 +1,64 @@
 jQuery(document).ready(function ($) {
+	function showDialogMessage(title, message, returnFocusTo) {
+		if (!window.wzDialogV1 || !window.wzDialogV1.message) {
+			console.error(message);
+			return;
+		}
+		window.wzDialogV1.message({
+			title: title,
+			message: message,
+			closeLabel: top_ten_admin_data.strings.close_label,
+			returnFocusTo: returnFocusTo
+		}).catch(function (error) {
+			console.error(error);
+		});
+	}
+
+	function confirmAction(title, message, confirmLabel, returnFocusTo, destructive) {
+		if (!window.wzDialogV1 || !window.wzDialogV1.confirm) {
+			return Promise.resolve(window.confirm(message));
+		}
+		return window.wzDialogV1.confirm({
+			title: title,
+			message: message,
+			confirmLabel: confirmLabel,
+			cancelLabel: top_ten_admin_data.strings.cancel_label,
+			destructive: destructive,
+			returnFocusTo: returnFocusTo
+		});
+	}
+
+	$(document).on('click', 'a.tptn-delete-count', function (event) {
+		var link = this;
+		var strings = top_ten_admin_data.strings;
+		event.preventDefault();
+		confirmAction(strings.delete_count_title, strings.delete_count_message, strings.delete_count_label, link, true).then(function (confirmed) {
+			if (confirmed) window.location.href = link.href;
+		});
+	});
+
+	$('input[name="bulk-delete[]"]').closest('form').on('submit', function (event) {
+		var form = this;
+		var $form = $(form);
+		var selected = $form.find('input[name="bulk-delete[]"]:checked').length;
+		var bulkDelete = 'bulk-delete' === $form.find('select[name="action"]').val() || 'bulk-delete' === $form.find('select[name="action2"]').val();
+		var submitter = event.originalEvent && event.originalEvent.submitter;
+		var strings = top_ten_admin_data.strings;
+		if (form.tptnBulkDeleteConfirmed || !bulkDelete || !selected) {
+			form.tptnBulkDeleteConfirmed = false;
+			return;
+		}
+		event.preventDefault();
+		confirmAction(strings.bulk_delete_title, strings.bulk_delete_message.replace('%d', selected), strings.delete_count_label, submitter || form, true).then(function (confirmed) {
+			if (!confirmed) return;
+			form.tptnBulkDeleteConfirmed = true;
+			if (submitter && 'function' === typeof form.requestSubmit) {
+				form.requestSubmit(submitter);
+			} else {
+				form.submit();
+			}
+		});
+	});
 
 	$('button[name="tptn_cache_clear"]').on('click', function () {
 		var $button = $(this);
@@ -7,12 +67,19 @@ jQuery(document).ready(function ($) {
 			? top_ten_admin_data.strings.network_confirm_message
 			: top_ten_admin_data.strings.confirm_message;
 
-		if (confirm(confirmMessage)) {
+		confirmAction(
+			top_ten_admin_data.strings.confirm_title,
+			confirmMessage,
+			top_ten_admin_data.strings.confirm_label,
+			$button[0],
+			true
+		).then(function (confirmed) {
+			if (!confirmed) return;
 			var originalText = $button.text();
 			var clearingText = top_ten_admin_data.strings.clearing_text ? top_ten_admin_data.strings.clearing_text : 'Clearing...';
 			$button.prop('disabled', true).text(clearingText).append(' <span class="spinner is-active"></span>');
 			clearCache($button, originalText, networkWide);
-		}
+		});
 	});
 
 	// Function to clear the cache.
@@ -23,12 +90,12 @@ jQuery(document).ready(function ($) {
 			network_wide: networkWide ? '1' : '0'
 		}, function (response) {
 			if (response.success) {
-				alert(response.data.message);
+				showDialogMessage(top_ten_admin_data.strings.result_title, response.data.message, $button[0]);
 			} else {
-				alert(top_ten_admin_data.strings.fail_message);
+				showDialogMessage(top_ten_admin_data.strings.error_title, top_ten_admin_data.strings.fail_message, $button[0]);
 			}
 		}).fail(function (jqXHR, textStatus) {
-			alert(top_ten_admin_data.strings.request_fail_message + textStatus);
+			showDialogMessage(top_ten_admin_data.strings.error_title, top_ten_admin_data.strings.request_fail_message + textStatus, $button[0]);
 		}).always(function () {
 			if ($button && $button.length) {
 				$button.prop('disabled', false).text(originalText).find('.spinner').remove();
@@ -136,7 +203,7 @@ jQuery(document).ready(function ($) {
 
 	tptnHandleThumbnailStyleChange();
 
-	function updateFastConfigUI($button, data) {
+	function updateFastConfigUI($button, data, isError) {
 		if (!data) {
 			return;
 		}
@@ -167,7 +234,7 @@ jQuery(document).ready(function ($) {
 		}
 
 		if (data.message) {
-			alert(data.message);
+			showDialogMessage(isError ? top_ten_admin_data.strings.error_title : top_ten_admin_data.strings.fast_config_result_title, data.message, $button[0]);
 		}
 	}
 
@@ -185,11 +252,14 @@ jQuery(document).ready(function ($) {
 				if (response.data.nonce) {
 					$button.data('nonce', response.data.nonce);
 				}
-				updateFastConfigUI($button, response.data);
+				updateFastConfigUI($button, response.data, !response.success);
 			}
 		}).fail(function (jqXHR, textStatus) {
-			if (window.console && window.console.error) {
-				window.console.error(top_ten_admin_data.strings.request_fail_message + textStatus);
+			var errorData = jqXHR.responseJSON && jqXHR.responseJSON.data ? jqXHR.responseJSON.data : null;
+			if (errorData && errorData.message) {
+				updateFastConfigUI($button, errorData, true);
+			} else {
+				showDialogMessage(top_ten_admin_data.strings.error_title, top_ten_admin_data.strings.request_fail_message + textStatus, $button[0]);
 			}
 		}).always(function () {
 			$button.prop('disabled', false).text(originalText);
@@ -210,11 +280,14 @@ jQuery(document).ready(function ($) {
 				if (response.data.nonce) {
 					$button.data('nonce', response.data.nonce);
 				}
-				updateFastConfigUI($button, response.data);
+				updateFastConfigUI($button, response.data, !response.success);
 			}
 		}).fail(function (jqXHR, textStatus) {
-			if (window.console && window.console.error) {
-				window.console.error(top_ten_admin_data.strings.request_fail_message + textStatus);
+			var errorData = jqXHR.responseJSON && jqXHR.responseJSON.data ? jqXHR.responseJSON.data : null;
+			if (errorData && errorData.message) {
+				updateFastConfigUI($button, errorData, true);
+			} else {
+				showDialogMessage(top_ten_admin_data.strings.error_title, top_ten_admin_data.strings.request_fail_message + textStatus, $button[0]);
 			}
 		}).always(function () {
 			$button.text(originalText);
@@ -226,18 +299,30 @@ jQuery(document).ready(function ($) {
 
 	// Handle fast config generation button click.
 	$('body').on('click', '.tptn-generate-fast-config', function () {
-		var confirmMessage = $(this).data('confirm');
-		if (confirm(confirmMessage)) {
-			generateFastConfig(this);
-		}
+		var button = this;
+		confirmAction(
+			top_ten_admin_data.strings.fast_config_generate_title,
+			$(button).data('confirm'),
+			top_ten_admin_data.strings.continue_label,
+			button,
+			false
+		).then(function (confirmed) {
+			if (confirmed) generateFastConfig(button);
+		});
 	});
 
 	// Handle fast config deletion button click.
 	$('body').on('click', '.tptn-delete-fast-config', function () {
-		var confirmMessage = $(this).data('confirm');
-		if (confirm(confirmMessage)) {
-			deleteFastConfig(this);
-		}
+		var button = this;
+		confirmAction(
+			top_ten_admin_data.strings.fast_config_delete_title,
+			$(button).data('confirm'),
+			top_ten_admin_data.strings.delete_label,
+			button,
+			true
+		).then(function (confirmed) {
+			if (confirmed) deleteFastConfig(button);
+		});
 	});
 
 	$(function () {
