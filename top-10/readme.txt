@@ -2,7 +2,7 @@
 Tags: popular posts, post views, page views, most viewed posts, popular posts widget
 Contributors: webberzone, ajay
 Donate link: https://wzn.io/donate-wz
-Stable tag: 4.7.2
+Stable tag: 4.7.3
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -149,6 +149,12 @@ No. Top 10 tracks page views and displays popular posts. It is not designed to r
 Report security bugs through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/top-10). The Patchstack team helps validate, triage and handle any security vulnerabilities.
 
 == Changelog ==
+
+= 4.7.3 =
+
+**Fixed**
+
+* Post views could go uncounted on cached pages when WP Rocket delayed the tracker until visitor interaction.
 
 = 4.7.2 =
 
