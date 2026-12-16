@@ -3,7 +3,7 @@
         'name' => 'webberzone/top-10',
         'pretty_version' => 'dev-master',
         'version' => 'dev-master',
-        'reference' => '6c72b7c5ac66f61e11878a136050526d0946fcd5',
+        'reference' => '2e9bf78dc2e2b027a625899f4c34004e68efb050',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -31,7 +31,7 @@
         'webberzone/top-10' => array(
             'pretty_version' => 'dev-master',
             'version' => 'dev-master',
-            'reference' => '6c72b7c5ac66f61e11878a136050526d0946fcd5',
+            'reference' => '2e9bf78dc2e2b027a625899f4c34004e68efb050',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
